@@ -1,0 +1,33 @@
+---
+# One Application per Stage. Each reads its own branch, which Kargo writes to.
+# They show an error until the first promotion creates that branch.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: image-updater
+  namespace: argocd
+spec:
+  generators:
+  - list:
+      elements:
+      - stage: test
+      - stage: uat
+      - stage: prod
+  template:
+    metadata:
+      name: image-updater-{{stage}}
+      annotations:
+        # Allows this Stage, and no other, to sync the Application.
+        kargo.akuity.io/authorized-stage: image-updater:{{stage}}
+    spec:
+      project: default
+      source:
+        repoURL: <gitops-repo>
+        targetRevision: stage/image-updater/{{stage}}
+        path: .
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: image-updater-{{stage}}
+      syncPolicy:
+        syncOptions:
+        - CreateNamespace=true
