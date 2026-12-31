@@ -1,0 +1,19 @@
+# Argo CD runs this once the new pods are healthy, and Kargo waits for it.
+# If it fails, the promotion fails and the Freight goes no further.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: smoke-test
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    # Always remove it, so a later release can't pick up an old result.
+    argocd.argoproj.io/hook-delete-policy: HookSucceeded,HookFailed
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: smoke-test
+        image: docker.io/curlimages/curl:8.11.1
+        args: [--fail, --silent, --show-error, --max-time, "10", "http://nginx"]
